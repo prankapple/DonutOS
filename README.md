@@ -8,18 +8,18 @@ No Linux, no GRUB, no libraries: its own boot code, kernel and image builder.
 ## Run it in a VM
 
 * **VirtualBox**: New VM, type "Other", version "Other/Unknown (64-bit)", 128 MB RAM,
-  no hard disk. Attach `donutos.iso` as the optical disc and start. EFI may be on or off.
+  no hard disk. Attach `DonutOS.iso` as the optical disc and start. EFI may be on or off.
 * **VMware**: New VM, choose the ISO, guest OS "Other", start.
-* **QEMU**: `qemu-system-x86_64 -cdrom donutos.iso -m 128`
+* **QEMU**: `qemu-system-x86_64 -cdrom DonutOS.iso -m 128`
 
 ## Run it on a real PC (from USB)
 
 Writing the image ERASES the target drive. Check the device name carefully.
 
 * Windows: Rufus (choose "DD image" mode if asked) or balenaEtcher.
-* Linux: `sudo dd if=donutos.iso of=/dev/sdX bs=4M conv=fsync status=progress`
+* Linux: `sudo dd if=DonutOS.iso of=/dev/sdX bs=4M conv=fsync status=progress`
 * macOS: `diskutil unmountDisk /dev/diskN`, then
-  `sudo dd if=donutos.iso of=/dev/rdiskN bs=4m`
+  `sudo dd if=DonutOS.iso of=/dev/rdiskN bs=4m`
 
 Then pick the USB stick in the boot menu. On UEFI machines, turn Secure Boot off
 (the program is not signed). Power off with the power button.
@@ -30,8 +30,8 @@ The OS is a single image with nothing to configure, so installing means writing
 the same image to the disk (same `dd` command, with the internal disk as target,
 run from another live system). This destroys everything on that disk.
 
-For a VM disk: `VBoxManage convertfromraw donutos.iso donutos.vdi --format VDI`,
-then attach `donutos.vdi` as the hard disk.
+For a VM disk: `VBoxManage convertfromraw DonutOS.iso DonutOS.vdi --format VDI`,
+then attach `DonutOS.vdi` as the hard disk.
 
 ## Build from source (Linux)
 
