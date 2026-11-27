@@ -24,9 +24,19 @@ static unsigned short pit_read(void)
     return (unsigned short)(lo | (hi << 8));
 }
 
+static unsigned short last;
+static unsigned elapsed;        /* PIT ticks since the last frame started */
+
+void timer_poll(void)
+{
+    unsigned short now = pit_read();        /* counter counts downwards */
+    elapsed += (unsigned short)(last - now);
+    last = now;
+}
+
 void kmain(void)
 {
-    static char frame[ROWS * COLS];
+    static char frame[ROWS * COLS], shown[ROWS * COLS];
 
     outb(0x3D4, 0x0A);                      /* hide the text cursor */
     outb(0x3D5, 0x20);
@@ -34,20 +44,26 @@ void kmain(void)
     outb(0x43, 0x34);                       /* PIT ch0, mode 2, count 65536 */
     outb(0x40, 0);
     outb(0x40, 0);
+    last = pit_read();
 
-    unsigned short last = pit_read();
-    unsigned elapsed = 0;
-
+    unsigned ticks = 1;
     for (;;) {
-        donut_frame(frame);
-        for (int i = 0; i < ROWS * COLS; i++)
-            VGA[i] = (unsigned short)(0x0E00 | (unsigned char)frame[i]);
-
-        while (elapsed < TICKS_PER_FRAME) { /* counter counts downwards */
-            unsigned short now = pit_read();
-            elapsed += (unsigned short)(last - now);
-            last = now;
+        donut_frame(frame, ticks);
+        for (int i = 0; i < ROWS * COLS; i++) {
+            if (frame[i] == shown[i])
+                continue;       /* video memory is slow in VMs */
+            shown[i] = frame[i];
+            VGA[i] = (unsigned short)(0x0F00 | (unsigned char)frame[i]);
         }
-        elapsed = 0;
+
+        do
+            timer_poll();
+        while (elapsed < TICKS_PER_FRAME);
+
+        /* a slow machine skips ahead instead of spinning slower */
+        ticks = elapsed / TICKS_PER_FRAME;
+        elapsed %= TICKS_PER_FRAME;
+        if (ticks > 8)
+            ticks = 8;
     }
 }

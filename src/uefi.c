@@ -70,6 +70,8 @@ static inline u64 rdtsc(void)
  * firmware is able to load the program at whatever address it likes. */
 static void *volatile reloc_anchor = (void *)&reloc_anchor;
 
+void timer_poll(void) { }       /* the timestamp counter never wraps */
+
 static void halt(void)
 {
     for (;;)
@@ -87,7 +89,7 @@ static void draw_char(volatile u32 *fb, u32 stride, u32 x, u32 y, u32 scale, cha
         unsigned bits = glyph ? glyph[py / (2 * scale)] : 0;
         volatile u32 *line = fb + (u64)(y + py) * stride + x;
         for (u32 px = 0; px < 8 * scale; px++)
-            line[px] = (bits & (0x80 >> (px / scale))) ? 0x00D0D0D0 : 0;
+            line[px] = (bits & (0x80 >> (px / scale))) ? 0x00FFFFFF : 0;
     }
 }
 
@@ -134,9 +136,10 @@ status_t efi_main(handle_t image, system_table_t *st)
     u32 left = (width - COLS * 8 * scale) / 2;
     u32 top = (height - ROWS * 16 * scale) / 2;
 
-    u64 next = rdtsc();
+    u64 start = rdtsc();
+    u32 ticks = 1;
     for (;;) {
-        donut_frame(frame);
+        donut_frame(frame, ticks);
         for (int i = 0; i < ROWS * COLS; i++) {
             if (frame[i] == shown[i])
                 continue;                       /* redraw changes only */
@@ -144,11 +147,14 @@ status_t efi_main(handle_t image, system_table_t *st)
             draw_char(fb, stride, left + (i % COLS) * 8 * scale,
                       top + (i / COLS) * 16 * scale, scale, frame[i]);
         }
-        next += ticks_per_frame;
-        while ((long long)(rdtsc() - next) < 0)
+
+        u64 passed;
+        while ((passed = rdtsc() - start) < ticks_per_frame)
             __asm__ volatile("pause");
-        if (rdtsc() - next > ticks_per_frame)
-            next = rdtsc();                     /* slow machine: don't race */
+        /* a slow machine skips ahead instead of spinning slower */
+        u64 n = passed / ticks_per_frame;
+        start += n * ticks_per_frame;
+        ticks = n > 8 ? 8 : (u32)n;
     }
     halt();
 }

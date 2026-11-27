@@ -9,8 +9,11 @@
 static unsigned short zbuf[ROWS * COLS];
 static unsigned angle_a, angle_b;
 
-void donut_frame(char out[ROWS * COLS])
+void donut_frame(char out[ROWS * COLS], unsigned ticks)
 {
+    angle_a = (angle_a + 10 * ticks) & 1023;
+    angle_b = (angle_b + 5 * ticks) & 1023;
+
     int sa = SIN(angle_a), ca = COS(angle_a);
     int sb = SIN(angle_b), cb = COS(angle_b);
 
@@ -19,11 +22,12 @@ void donut_frame(char out[ROWS * COLS])
         zbuf[i] = 0;
     }
 
-    for (int theta = 0; theta < 1024; theta += 10) {        /* around tube  */
+    for (int theta = 0; theta < 1024; theta += 12) {        /* around tube  */
         int st = SIN(theta), ct = COS(theta);
         int cx = 2 * ONE + ct, cy = st;     /* R2 = 2, R1 = 1 */
+        timer_poll();
 
-        for (int phi = 0; phi < 1024; phi += 3) {           /* around ring  */
+        for (int phi = 0; phi < 1024; phi += 5) {           /* around ring  */
             int sp = SIN(phi), cp = COS(phi);
 
             int x = MUL(cx, MUL(cb, cp) + MUL(MUL(sa, sb), sp))
@@ -54,7 +58,4 @@ void donut_frame(char out[ROWS * COLS])
             out[pos] = ".,-~:;=!*#$@"[shade];
         }
     }
-
-    angle_a = (angle_a + 7) & 1023;
-    angle_b = (angle_b + 3) & 1023;
 }
