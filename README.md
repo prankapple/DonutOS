@@ -3,7 +3,7 @@
 An operating system whose only feature is a spinning ASCII donut.
 No Linux, no GRUB, no libraries: its own boot code, kernel and image builder.
 
-`donutos.iso` boots on BIOS and UEFI (64-bit x86), from CD/DVD, USB or hard disk.
+[DonutOS.iso](https://github.com/prankapple/DonutOS/releases/download/DonutOS/DonutOS.iso) boots on BIOS and UEFI (64-bit x86), from CD/DVD, USB or hard disk.`
 
 ## Run it in a VM
 
